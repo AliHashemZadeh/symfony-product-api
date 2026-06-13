@@ -32,3 +32,14 @@ DELETE /products/{id}
 ## Run Tests
 
 php bin/phpunit
+
+## Run with Docker
+
+```bash
+docker compose up --build -d
+docker compose exec app php bin/console doctrine:migrations:migrate
+```
+
+API:
+
+http://localhost:8000
