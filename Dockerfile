@@ -1,31 +1,21 @@
-#FROM ubuntu:latest
-#LABEL authors="ali"
-#
-#ENTRYPOINT ["top", "-b"]
-FROM php:8.5-cli
+FROM composer:2 AS composer
 
-RUN apt-get update && apt-get install -y \
-    git \
-    unzip \
-    libzip-dev \
-    && docker-php-ext-install pdo pdo_mysql zip \
-    && apt-get clean
-
-#COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
+FROM php:8.4-fpm AS base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git unzip libzip-dev libicu-dev \
+    && docker-php-ext-install pdo pdo_mysql zip intl opcache \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY --from=composer /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
-#COPY composer.json composer.lock ./
-
-#RUN composer install \
-#    --prefer-dist \
-#    --no-dev \
-#    --optimize-autoloader \
-#    --no-interaction \
-#    --no-progress
-
+FROM base AS dev
 COPY . .
+RUN composer install --prefer-dist --no-interaction --no-progress
+EXPOSE 9000
+CMD ["php-fpm"]
 
-EXPOSE 8000
-
-CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+FROM base AS prod
+COPY . .
+RUN composer install --prefer-dist --no-interaction --no-progress --no-dev --optimize-autoloader
+EXPOSE 9000
+CMD ["php-fpm"]

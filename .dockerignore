@@ -1,0 +1,8 @@
+.git
+.env.local
+.env.local.php
+.env.docker
+var/cache
+var/log
+vendor
+node_modules

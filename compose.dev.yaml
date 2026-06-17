@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      target: dev
+    environment:
+      APP_ENV: dev
+    volumes:
+      - .:/app
+      - vendor_data:/app/vendor
+
+  nginx:
+    volumes:
+      - .:/app
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  vendor_data:
