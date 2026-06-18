@@ -15,6 +15,7 @@ EXPOSE 9000
 CMD ["php-fpm"]
 
 FROM base AS prod
+ENV APP_ENV=prod
 COPY . .
 RUN composer install --prefer-dist --no-interaction --no-progress --no-dev --optimize-autoloader
 EXPOSE 9000
