@@ -67,6 +67,18 @@ class ProductController extends AbstractController
         ]);
     }
 
+    #[Route('/products/{id}/image', methods: ['POST'])]
+    public function uploadImage(Product $product, Request $request): JsonResponse
+    {
+        $file = $request->files->get('image');
+
+        $this->productService->uploadImage($product, $file);
+
+        return $this->json([
+            'message' => 'Image uploaded.'
+        ]);
+    }
+
     //    #[Route('/product/new')]
 //    public function new(): Response
 //    {

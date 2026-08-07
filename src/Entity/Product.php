@@ -23,6 +23,9 @@ class Product
     #[ORM\Column(type: Types::TEXT)]
     private ?string $description = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $image_key = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -60,6 +63,18 @@ class Product
     public function setDescription(string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getImageKey(): ?string
+    {
+        return $this->image_key;
+    }
+
+    public function setImageKey(?string $image_key): static
+    {
+        $this->image_key = $image_key;
 
         return $this;
     }

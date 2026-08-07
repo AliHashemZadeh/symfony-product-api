@@ -5,12 +5,19 @@ namespace App\Service;
 use App\Entity\Product;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class ProductService
 {
+    /**
+     * @param ProductRepository $productRepository
+     * @param EntityManagerInterface $entityManager
+     * @param S3Service $s3Service
+     */
     public function __construct(
         private readonly ProductRepository $productRepository,
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly S3Service $s3Service,
     )
     {
     }
@@ -84,5 +91,30 @@ class ProductService
     {
         $this->entityManager->remove($product);
         $this->entityManager->flush();
+    }
+
+    /**
+     * @param Product $product
+     * @param UploadedFile $file
+     * @return Product
+     */
+    public function uploadImage(Product $product, UploadedFile $file): Product
+    {
+        $key = sprintf(
+            'products/%s/%s',
+            $product->getId(),
+            uniqid() . '.' . $file->guessExtension()
+        );
+
+        $this->s3Service->upload(
+            $file->getPathname(),
+            $key
+        );
+
+        $product->setImageKey($key);
+
+        $this->entityManager->flush();
+
+        return $product;
     }
 }
