@@ -92,29 +92,25 @@ class S3ServiceTest extends TestCase
         }
     }
 
-    public function testGetUrlBuildsCorrectUrl(): void
+    public function testGetUrlReturnsPresignedUrl(): void
     {
         $handler = new MockHandler();
 
         $s3Client = new S3Client([
             'region' => 'eu-central-1',
             'version' => 'latest',
-            'credentials' => [
-                'key' => 'test-key',
-                'secret' => 'test-secret',
-            ],
+            'credentials' => ['key' => 'test-key', 'secret' => 'test-secret'],
             'handler' => $handler,
         ]);
 
-        $service = new S3Service(
-            $s3Client,
-            'test-bucket',
-            'eu-central-1'
-        );
+        $service = new S3Service($s3Client, 'test-bucket', 'eu-central-1');
 
-        self::assertSame(
+        $url = $service->getUrl('products/test.jpg');
+
+        self::assertStringStartsWith(
             'https://test-bucket.s3.eu-central-1.amazonaws.com/products/test.jpg',
-            $service->getUrl('products/test.jpg')
+            $url
         );
+        self::assertStringContainsString('X-Amz-Signature', $url);
     }
 }

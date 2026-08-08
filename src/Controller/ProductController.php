@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Product;
 use App\Service\MessageGenerator;
 use App\Service\ProductService;
+use App\Service\S3Service;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,8 +15,9 @@ use Symfony\Component\Routing\Attribute\Route;
 class ProductController extends AbstractController
 {
     public function __construct(
-        private readonly ProductService   $productService,
-        private readonly MessageGenerator $messageGenerator
+        private readonly ProductService $productService,
+        private readonly S3Service      $s3Service,
+//        private readonly MessageGenerator $messageGenerator,
     )
     {
     }
@@ -37,14 +39,22 @@ class ProductController extends AbstractController
 
         return $this->json([
             'message' => 'Saved new product',
-            'id'      => $product->getId()
+            'id' => $product->getId()
         ], Response::HTTP_CREATED);
     }
 
     #[Route('/products/{id}', name: 'product_show', methods: ['GET'])]
     public function show(Product $product): JsonResponse
     {
-        return $this->json($product);
+        return $this->json([
+            'id' => $product->getId(),
+            'name' => $product->getName(),
+            'price' => $product->getPrice(),
+            'description' => $product->getDescription(),
+            'imageUrl' => $product->getImageKey()
+                ? $this->s3Service->getUrl($product->getImageKey())
+                : null,
+        ]);
     }
 
     #[Route('/products/{id}', name: 'update_product', methods: ['PUT'])]

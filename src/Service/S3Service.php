@@ -46,15 +46,18 @@ class S3Service
 
     /**
      * @param string $key
+     * @param int $expiresInSeconds
      * @return string
      */
-    public function getUrl(string $key): string
+    public function getUrl(string $key, int $expiresInSeconds = 3600): string
     {
-        return sprintf(
-            'https://%s.s3.%s.amazonaws.com/%s',
-            $this->bucket,
-            $this->region,
-            $key
-        );
+        $command = $this->client->getCommand('GetObject', [
+            'Bucket' => $this->bucket,
+            'Key' => $key,
+        ]);
+
+        $request = $this->client->createPresignedRequest($command, "+{$expiresInSeconds} seconds");
+
+        return (string) $request->getUri();
     }
 }
