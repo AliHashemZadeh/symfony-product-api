@@ -5,24 +5,27 @@ namespace App\Tests\Unit;
 use App\Entity\Product;
 use App\Repository\ProductRepository;
 use App\Service\ProductService;
+use App\Service\S3Service;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 class ProductServiceTest extends TestCase
 {
-    private ProductRepository $productRepository;
     private EntityManagerInterface $entityManager;
     private ProductService $productService;
 
     protected function setUp(): void
     {
-        $this->productRepository = $this->createStub(ProductRepository::class);
+        $productRepository = $this->createStub(ProductRepository::class);
 
         $this->entityManager = $this->createMock(EntityManagerInterface::class);
 
+        $s3Service = $this->createStub(S3Service::class);
+
         $this->productService = new ProductService(
-            $this->productRepository,
-            $this->entityManager
+            $productRepository,
+            $this->entityManager,
+            $s3Service
         );
     }
 
@@ -45,9 +48,8 @@ class ProductServiceTest extends TestCase
         $product = $this->productService->createProduct($data);
 
         $this->assertInstanceOf(Product::class, $product);
-
-        $this->assertEquals('MacBook', $product->getName());
-
-        $this->assertEquals(2500000, $product->getPrice());
+        $this->assertSame('MacBook', $product->getName());
+        $this->assertSame(2500000, $product->getPrice());
+        $this->assertSame('test description', $product->getDescription());
     }
 }

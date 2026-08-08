@@ -2,38 +2,59 @@
 
 namespace App\Service;
 
-use Aws\S3\S3Client;
+use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3ClientInterface;
+use RuntimeException;
 
 class S3Service
 {
-    private S3Client $client;
-
     /**
+     * @param S3ClientInterface $client
      * @param string $bucket
      * @param string $region
      */
     public function __construct(
+        private readonly S3ClientInterface $client,
         private readonly string $bucket,
         private readonly string $region
-    )
-    {
-        $this->client = new S3Client([
-            'region' => $this->region,
-            'version' => 'latest',
-        ]);
+    ) {
     }
 
     /**
      * @param string $filePath
      * @param string $key
-     * @return void
+     * @return string
      */
-    public function upload(string $filePath, string $key): void
+    public function upload(string $filePath, string $key): string
     {
-        $this->client->putObject([
-            'Bucket' => $this->bucket,
-            'Key' => $key,
-            'SourceFile' => $filePath,
-        ]);
+        try {
+            $this->client->putObject([
+                'Bucket' => $this->bucket,
+                'Key' => $key,
+                'SourceFile' => $filePath,
+            ]);
+        } catch (S3Exception $e) {
+            throw new RuntimeException(
+                'Failed to upload file to S3.',
+                0,
+                $e
+            );
+        }
+
+        return $key;
+    }
+
+    /**
+     * @param string $key
+     * @return string
+     */
+    public function getUrl(string $key): string
+    {
+        return sprintf(
+            'https://%s.s3.%s.amazonaws.com/%s',
+            $this->bucket,
+            $this->region,
+            $key
+        );
     }
 }

@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Tests\Unit;
+
+use App\Service\S3Service;
+use Aws\Command;
+use Aws\MockHandler;
+use Aws\Result;
+use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3Client;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+class S3ServiceTest extends TestCase
+{
+    public function testUploadCallsPutObjectAndReturnsKey(): void
+    {
+        $filePath = tempnam(sys_get_temp_dir(), 's3_test_');
+        file_put_contents($filePath, 'test image content');
+
+        $handler = new MockHandler();
+        $handler->append(new Result());
+
+        $s3Client = new S3Client([
+            'region' => 'eu-central-1',
+            'version' => 'latest',
+            'credentials' => [
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+            ],
+            'handler' => $handler,
+        ]);
+
+        $service = new S3Service(
+            $s3Client,
+            'test-bucket',
+            'eu-central-1'
+        );
+
+        try {
+            $key = $service->upload(
+                $filePath,
+                'products/test.jpg'
+            );
+
+            self::assertSame('products/test.jpg', $key);
+        } finally {
+            unlink($filePath);
+        }
+    }
+
+    public function testUploadThrowsExceptionWhenS3Fails(): void
+    {
+        $filePath = tempnam(sys_get_temp_dir(), 's3_test_');
+        file_put_contents($filePath, 'test image content');
+
+        $handler = new MockHandler();
+
+        $handler->append(
+            new S3Exception(
+                'S3 upload failed',
+                new Command('PutObject')
+            )
+        );
+
+        $s3Client = new S3Client([
+            'region' => 'eu-central-1',
+            'version' => 'latest',
+            'credentials' => [
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+            ],
+            'handler' => $handler,
+        ]);
+
+        $service = new S3Service(
+            $s3Client,
+            'test-bucket',
+            'eu-central-1'
+        );
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Failed to upload file to S3.');
+
+        try {
+            $service->upload(
+                $filePath,
+                'products/test.jpg'
+            );
+        } finally {
+            unlink($filePath);
+        }
+    }
+
+    public function testGetUrlBuildsCorrectUrl(): void
+    {
+        $handler = new MockHandler();
+
+        $s3Client = new S3Client([
+            'region' => 'eu-central-1',
+            'version' => 'latest',
+            'credentials' => [
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+            ],
+            'handler' => $handler,
+        ]);
+
+        $service = new S3Service(
+            $s3Client,
+            'test-bucket',
+            'eu-central-1'
+        );
+
+        self::assertSame(
+            'https://test-bucket.s3.eu-central-1.amazonaws.com/products/test.jpg',
+            $service->getUrl('products/test.jpg')
+        );
+    }
+}
