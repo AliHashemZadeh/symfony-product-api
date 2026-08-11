@@ -9,11 +9,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class ProductService
 {
-    /**
-     * @param ProductRepository $productRepository
-     * @param EntityManagerInterface $entityManager
-     * @param S3Service $s3Service
-     */
     public function __construct(
         private readonly ProductRepository $productRepository,
         private readonly EntityManagerInterface $entityManager,
@@ -22,27 +17,16 @@ class ProductService
     {
     }
 
-    /**
-     * @return array
-     */
     public function getAllProducts(): array
     {
         return $this->productRepository->findAll();
     }
 
-    /**
-     * @param int $id
-     * @return Product|null
-     */
     public function getProductById(int $id): ?Product
     {
         return $this->productRepository->find($id);
     }
 
-    /**
-     * @param array $data
-     * @return Product
-     */
     public function createProduct(array $data): Product
     {
         $product = new Product();
@@ -59,11 +43,6 @@ class ProductService
         return $product;
     }
 
-    /**
-     * @param Product $product
-     * @param array $data
-     * @return Product
-     */
     public function updateProduct(Product $product, array $data): Product
     {
         if (isset($data['name'])) {
@@ -83,21 +62,12 @@ class ProductService
         return $product;
     }
 
-    /**
-     * @param Product $product
-     * @return void
-     */
     public function deleteProduct(Product $product): void
     {
         $this->entityManager->remove($product);
         $this->entityManager->flush();
     }
 
-    /**
-     * @param Product $product
-     * @param UploadedFile $file
-     * @return Product
-     */
     public function uploadImage(Product $product, UploadedFile $file): Product
     {
         $key = sprintf(

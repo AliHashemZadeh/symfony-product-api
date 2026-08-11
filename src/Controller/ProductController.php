@@ -3,9 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Product;
-use App\Service\MessageGenerator;
+use App\Service\ProductResponseFactory;
 use App\Service\ProductService;
-use App\Service\S3Service;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,9 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 class ProductController extends AbstractController
 {
     public function __construct(
-        private readonly ProductService $productService,
-        private readonly S3Service      $s3Service,
-//        private readonly MessageGenerator $messageGenerator,
+        private readonly ProductService         $productService,
+        private readonly ProductResponseFactory $productResponseFactory
     )
     {
     }
@@ -25,9 +23,12 @@ class ProductController extends AbstractController
     #[Route('/products', name: 'products', methods: ['GET'])]
     public function index(): JsonResponse
     {
-        $products = $this->productService->getAllProducts();
-
-        return $this->json($products);
+        return $this->json(
+            array_map(
+                fn(Product $product) => $this->productResponseFactory->create($product),
+                $this->productService->getAllProducts()
+            )
+        );
     }
 
     #[Route('/products', name: 'store_product', methods: ['POST'])]
@@ -37,24 +38,15 @@ class ProductController extends AbstractController
 
         $product = $this->productService->createProduct($data);
 
-        return $this->json([
-            'message' => 'Saved new product',
-            'id' => $product->getId()
-        ], Response::HTTP_CREATED);
+        return $this->json(
+            $this->productResponseFactory->create($product),
+            Response::HTTP_CREATED);
     }
 
     #[Route('/products/{id}', name: 'product_show', methods: ['GET'])]
     public function show(Product $product): JsonResponse
     {
-        return $this->json([
-            'id' => $product->getId(),
-            'name' => $product->getName(),
-            'price' => $product->getPrice(),
-            'description' => $product->getDescription(),
-            'imageUrl' => $product->getImageKey()
-                ? $this->s3Service->getUrl($product->getImageKey())
-                : null,
-        ]);
+        return $this->json($this->productResponseFactory->create($product));
     }
 
     #[Route('/products/{id}', name: 'update_product', methods: ['PUT'])]
@@ -64,7 +56,7 @@ class ProductController extends AbstractController
 
         $updatedProduct = $this->productService->updateProduct($product, $data);
 
-        return $this->json($updatedProduct);
+        return $this->json($this->productResponseFactory->create($updatedProduct));
     }
 
     #[Route('/products/{id}', name: 'delete_product', methods: ['DELETE'])]
@@ -88,10 +80,4 @@ class ProductController extends AbstractController
             'message' => 'Image uploaded.'
         ]);
     }
-
-    //    #[Route('/product/new')]
-//    public function new(): Response
-//    {
-//        return new Response($this->messageGenerator->getHappyMessage());
-//    }
 }

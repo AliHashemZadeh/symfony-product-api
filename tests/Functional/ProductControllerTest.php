@@ -13,6 +13,18 @@ class ProductControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertResponseFormatSame('json');
+
+        $data = json_decode($client->getResponse()->getContent(), true);
+
+        $this->assertIsArray($data);
+
+        if ($data !== []) {
+            $this->assertArrayHasKey('id', $data[0]);
+            $this->assertArrayHasKey('name', $data[0]);
+            $this->assertArrayHasKey('price', $data[0]);
+            $this->assertArrayHasKey('description', $data[0]);
+            $this->assertArrayHasKey('imageUrl', $data[0]);
+        }
     }
 
     public function testStoreProduct(): void
@@ -27,15 +39,24 @@ class ProductControllerTest extends WebTestCase
             ['CONTENT_TYPE' => 'application/json'],
             json_encode([
                 'name' => 'MacBook',
-                'price' => 2500,
+                'price' => 2500000,
                 'description' => 'test description'
             ])
         );
 
         $this->assertResponseStatusCodeSame(201);
+        $this->assertResponseFormatSame('json');
+
+        $data = json_decode($client->getResponse()->getContent(), true);
+
+        $this->assertArrayHasKey('id', $data);
+        $this->assertSame('MacBook', $data['name']);
+        $this->assertSame(2500000, $data['price']);
+        $this->assertSame('test description', $data['description']);
+        $this->assertNull($data['imageUrl']);
     }
 
-    public function testShowProductReturn404(): void
+    public function testShowProductReturns404(): void
     {
         $client = static::createClient();
 

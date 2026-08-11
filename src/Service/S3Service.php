@@ -8,11 +8,6 @@ use RuntimeException;
 
 class S3Service
 {
-    /**
-     * @param S3ClientInterface $client
-     * @param string $bucket
-     * @param string $region
-     */
     public function __construct(
         private readonly S3ClientInterface $client,
         private readonly string $bucket,
@@ -20,11 +15,6 @@ class S3Service
     ) {
     }
 
-    /**
-     * @param string $filePath
-     * @param string $key
-     * @return string
-     */
     public function upload(string $filePath, string $key): string
     {
         try {
@@ -44,11 +34,6 @@ class S3Service
         return $key;
     }
 
-    /**
-     * @param string $key
-     * @param int $expiresInSeconds
-     * @return string
-     */
     public function getUrl(string $key, int $expiresInSeconds = 3600): string
     {
         $command = $this->client->getCommand('GetObject', [
