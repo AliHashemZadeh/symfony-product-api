@@ -3,9 +3,11 @@
 namespace App\Service;
 
 use App\Entity\Product;
+use App\Message\ProductImageUploaded;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 class ProductService
 {
@@ -13,6 +15,7 @@ class ProductService
         private readonly ProductRepository $productRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly S3Service $s3Service,
+        private readonly MessageBusInterface $bus
     )
     {
     }
@@ -70,6 +73,8 @@ class ProductService
 
     public function uploadImage(Product $product, UploadedFile $file): Product
     {
+        $oldImageKey = $product->getImageKey();
+
         $key = sprintf(
             'products/%s/%s',
             $product->getId(),
@@ -84,6 +89,10 @@ class ProductService
         $product->setImageKey($key);
 
         $this->entityManager->flush();
+
+        if ($oldImageKey !== null) {
+            $this->bus->dispatch(new ProductImageUploaded($oldImageKey));
+        }
 
         return $product;
     }

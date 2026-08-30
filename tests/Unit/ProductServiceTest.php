@@ -8,6 +8,7 @@ use App\Service\ProductService;
 use App\Service\S3Service;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 class ProductServiceTest extends TestCase
 {
@@ -22,10 +23,13 @@ class ProductServiceTest extends TestCase
 
         $s3Service = $this->createStub(S3Service::class);
 
+        $bus = $this->createStub(MessageBusInterface::class);
+
         $this->productService = new ProductService(
             $productRepository,
             $this->entityManager,
-            $s3Service
+            $s3Service,
+            $bus
         );
     }
 

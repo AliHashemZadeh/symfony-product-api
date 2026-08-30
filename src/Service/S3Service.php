@@ -45,4 +45,20 @@ class S3Service
 
         return (string) $request->getUri();
     }
+
+    public function delete(string $key): void
+    {
+        try {
+            $this->client->deleteObject([
+                'Bucket' => $this->bucket,
+                'Key' => $key,
+            ]);
+        } catch (S3Exception $e) {
+            throw new RuntimeException(
+                'Failed to delete file from S3.',
+                0,
+                $e
+            );
+        }
+    }
 }
