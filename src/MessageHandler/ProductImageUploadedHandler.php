@@ -17,7 +17,6 @@ class ProductImageUploadedHandler
 
     public function __invoke(ProductImageUploaded $productImageUploaded): void
     {
-        throw new \RuntimeException('Test failure');
         $this->s3Service->delete($productImageUploaded->getOldImageKey());
     }
 }
