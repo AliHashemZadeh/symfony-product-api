@@ -23,8 +23,8 @@ class Product
     #[ORM\Column(type: Types::TEXT)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $image_key = null;
+    #[ORM\Column(name: 'image_key', length: 255, nullable: true)]
+    private ?string $imageKey = null;
 
     public function getId(): ?int
     {
@@ -69,12 +69,12 @@ class Product
 
     public function getImageKey(): ?string
     {
-        return $this->image_key;
+        return $this->imageKey;
     }
 
-    public function setImageKey(?string $image_key): static
+    public function setImageKey(?string $imageKey): static
     {
-        $this->image_key = $image_key;
+        $this->imageKey = $imageKey;
 
         return $this;
     }
