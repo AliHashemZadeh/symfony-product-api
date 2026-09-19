@@ -1,9 +1,12 @@
 #!/bin/bash
 set -e
 
-source /home/ubuntu/.deploy-secrets
-
 cd /home/ubuntu/dev/symfony-product-api
+
+echo "Syncing deploy files..."
+git pull origin main
+
+source /home/ubuntu/.deploy-secrets
 
 SHA=$(echo "$SSH_ORIGINAL_COMMAND" | sed -n 's/^SHA=//p')
 
