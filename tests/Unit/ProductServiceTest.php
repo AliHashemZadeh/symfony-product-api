@@ -38,6 +38,7 @@ class ProductServiceTest extends TestCase
         $data = [
             'name' => 'MacBook',
             'price' => 2500000,
+            'stock' => 2,
             'description' => 'test description'
         ];
 
@@ -54,6 +55,7 @@ class ProductServiceTest extends TestCase
         $this->assertInstanceOf(Product::class, $product);
         $this->assertSame('MacBook', $product->getName());
         $this->assertSame(2500000, $product->getPrice());
+        $this->assertSame(2, $product->getStock());
         $this->assertSame('test description', $product->getDescription());
     }
 }

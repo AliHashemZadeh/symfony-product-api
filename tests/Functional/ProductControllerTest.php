@@ -22,6 +22,7 @@ class ProductControllerTest extends WebTestCase
             $this->assertArrayHasKey('id', $data[0]);
             $this->assertArrayHasKey('name', $data[0]);
             $this->assertArrayHasKey('price', $data[0]);
+            $this->assertArrayHasKey('stock', $data[0]);
             $this->assertArrayHasKey('description', $data[0]);
             $this->assertArrayHasKey('imageUrl', $data[0]);
         }
@@ -40,6 +41,7 @@ class ProductControllerTest extends WebTestCase
             json_encode([
                 'name' => 'MacBook',
                 'price' => 2500000,
+                'stock' => 2,
                 'description' => 'test description'
             ])
         );
@@ -52,6 +54,7 @@ class ProductControllerTest extends WebTestCase
         $this->assertArrayHasKey('id', $data);
         $this->assertSame('MacBook', $data['name']);
         $this->assertSame(2500000, $data['price']);
+        $this->assertSame(2, $data['stock']);
         $this->assertSame('test description', $data['description']);
         $this->assertNull($data['imageUrl']);
     }

@@ -25,6 +25,7 @@ class ProductResponseFactory
             'id' => $product->getId(),
             'name' => $product->getName(),
             'price' => $product->getPrice(),
+            'stock' => $product->getStock(),
             'description' => $product->getDescription(),
             'imageUrl' => $product->getImageKey()
                 ? $this->s3Service->getUrl($product->getImageKey())

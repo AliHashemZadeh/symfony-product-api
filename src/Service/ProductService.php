@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Product;
+use App\Exception\InsufficientStockException;
 use App\Message\ProductImageUploaded;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,12 +36,11 @@ class ProductService
         $product = new Product();
         $product->setName($data['name']);
         $product->setPrice($data['price']);
+        $product->setStock($data['stock']);
         $product->setDescription($data['description']);
 
-        // tell Doctrine you want to (eventually) save the Product (no queries yet)
         $this->entityManager->persist($product);
 
-        // actually executes the queries (i.e. the INSERT query)
         $this->entityManager->flush();
 
         return $product;
@@ -54,6 +54,10 @@ class ProductService
 
         if (isset($data['price'])) {
             $product->setPrice($data['price']);
+        }
+
+        if (isset($data['stock'])) {
+            $product->setStock($data['stock']);
         }
 
         if (isset($data['description'])) {
@@ -95,5 +99,19 @@ class ProductService
         }
 
         return $product;
+    }
+
+    public function decrementStock(int $productId, int $quantity): void
+    {
+        $connection = $this->entityManager->getConnection();
+
+        $affectedRows = $connection->executeStatement(
+            'UPDATE product SET stock = stock - :quantity WHERE id = :id AND stock >= :quantity',
+            ['quantity' => $quantity, 'id' => $productId]
+        );
+
+        if ($affectedRows === 0) {
+            throw new InsufficientStockException($productId, $quantity);
+        }
     }
 }

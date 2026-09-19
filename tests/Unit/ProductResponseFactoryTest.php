@@ -14,6 +14,7 @@ class ProductResponseFactoryTest extends TestCase
         $product = new Product();
         $product->setName('MacBook');
         $product->setPrice(2500000);
+        $product->setStock(2);
         $product->setDescription('test description');
         $product->setImageKey('products/1/test.jpg');
 
