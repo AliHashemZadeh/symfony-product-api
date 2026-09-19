@@ -1,11 +1,23 @@
 #!/bin/bash
 set -e
 
-echo "Pulling latest code..."
-git pull origin main
+source /home/ubuntu/.deploy-secrets
 
-echo "Rebuilding containers..."
-docker compose --env-file .env.docker up -d --build
+SHA=$(echo "$SSH_ORIGINAL_COMMAND" | sed -n 's/^SHA=//p')
+
+if [ -z "$SHA" ]; then
+  echo "No SHA provided, aborting"
+  exit 1
+fi
+
+echo "Logging into GHCR..."
+echo "$GHCR_PULL_TOKEN" | docker login ghcr.io -u alihashemzadeh --password-stdin
+
+echo "Pulling image for $SHA..."
+docker pull ghcr.io/alihashemzadeh/symfony-product-api:$SHA
+
+echo "Restarting containers..."
+IMAGE_TAG=$SHA docker compose --env-file .env.docker up -d
 
 echo "Running migrations..."
 docker compose --env-file .env.docker exec app php bin/console doctrine:migrations:migrate --no-interaction

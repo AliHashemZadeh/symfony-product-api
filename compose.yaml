@@ -1,8 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      target: prod
+    image: ghcr.io/alihashemzadeh/symfony-product-api:${IMAGE_TAG:-latest}
     container_name: php
     restart: unless-stopped
     environment:
