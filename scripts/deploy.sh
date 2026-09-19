@@ -3,6 +3,8 @@ set -e
 
 source /home/ubuntu/.deploy-secrets
 
+cd /home/ubuntu/dev/symfony-product-api
+
 SHA=$(echo "$SSH_ORIGINAL_COMMAND" | sed -n 's/^SHA=//p')
 
 if [ -z "$SHA" ]; then
