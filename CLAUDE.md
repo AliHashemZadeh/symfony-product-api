@@ -10,6 +10,7 @@
 
 ## Tests
 Functional tests hit a real migrated MySQL database (`app_test`), not mocks. Make sure it exists and is migrated first.
+Each test runs in a rolled-back transaction (dama/doctrine-test-bundle). Don't add manual DB cleanup, and never use TRUNCATE or DDL in tests: they commit implicitly and break isolation.
 
 ## Architecture rules
 - Controllers handle HTTP only. Product JSON goes through `ProductResponseFactory`; S3 only through `S3Service`.
