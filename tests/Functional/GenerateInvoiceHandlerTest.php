@@ -20,13 +20,6 @@ class GenerateInvoiceHandlerTest extends KernelTestCase
 
         $orderId = 999999999;
 
-        $existing = $invoiceRepository->findOneBy(['orderId' => $orderId]);
-
-        if ($existing !== null) {
-            self::getContainer()->get('doctrine.orm.entity_manager')->remove($existing);
-            self::getContainer()->get('doctrine.orm.entity_manager')->flush();
-        }
-
         $message = new GenerateInvoice($orderId, '108.90', '18.90');
 
         $handler($message);
@@ -45,8 +38,5 @@ class GenerateInvoiceHandlerTest extends KernelTestCase
             $invoicesAfterSecondCall,
             'Expected still exactly one invoice after a duplicate call — idempotency guard failed.'
         );
-
-        self::getContainer()->get('doctrine.orm.entity_manager')->remove($invoicesAfterSecondCall[0]);
-        self::getContainer()->get('doctrine.orm.entity_manager')->flush();
     }
 }
