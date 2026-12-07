@@ -17,9 +17,8 @@ Each test runs in a rolled-back transaction (dama/doctrine-test-bundle). Don't a
 - Idempotency comes from DB unique constraints (catch `UniqueConstraintViolationException`), not check-then-act.
 - `ProductService::decrementStock()` is deliberately a single atomic SQL statement (`UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q`) that throws `InsufficientStockException` when 0 rows are affected. This is the guard against overselling under concurrency. Do not refactor it into read-modify-write. It bypasses the ORM, so any already-loaded `Product` entity will have a stale `stock`.
 
-## Git and deployment
-- Do not push to `main`: a push runs CI and deploys to production on EC2. Work on branches.
+## Git, deployment and secrets
+- A push or merge to `main` deploys to production on EC2. Work on branches; never push or merge to `main`.
 - Ask before changing `scripts/deploy.sh`, `.github/workflows/symfony.yml`, security groups or port 22. These are deliberate, known trade-offs.
+- Real secrets live in gitignored `.env.docker` and `.env.local`. Never print or commit them.
 
-## Secrets
-Never read, print or commit `.env.local`, `.env.docker` or `~/.deploy-secrets`.
