@@ -13,6 +13,7 @@ Functional tests hit a real migrated MySQL database (`app_test`), not mocks. Mak
 Each test runs in a rolled-back transaction (dama/doctrine-test-bundle). Don't add manual DB cleanup, and never use TRUNCATE or DDL in tests: they commit implicitly and break isolation.
 
 ## Architecture rules
+- Money is calculated in integer cents (`Product.price` is stored that way); order and invoice amounts are stored as `DECIMAL(10,2)` strings. Never use floats.
 - Controllers handle HTTP only. Product JSON goes through `ProductResponseFactory`; S3 only through `S3Service`.
 - Idempotency comes from DB unique constraints (catch `UniqueConstraintViolationException`), not check-then-act.
 - `ProductService::decrementStock()` is deliberately a single atomic SQL statement (`UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q`) that throws `InsufficientStockException` when 0 rows are affected. This is the guard against overselling under concurrency. Do not refactor it into read-modify-write. It bypasses the ORM, so any already-loaded `Product` entity will have a stale `stock`.
