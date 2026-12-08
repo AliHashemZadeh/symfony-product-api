@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Dto\CreateProductRequest;
+use App\Dto\UpdateProductRequest;
 use App\Entity\Product;
 use App\Service\ProductResponseFactory;
 use App\Service\ProductService;
@@ -9,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 
 class ProductController extends AbstractController
@@ -31,11 +34,9 @@ class ProductController extends AbstractController
         );
     }
 
-    #[Route('/products', name: 'store_product', methods: ['POST'])]
-    public function store(Request $request): JsonResponse
+    #[Route('/products', name: 'store_product', methods: ['POST'], format: 'json')]
+    public function store(#[MapRequestPayload(acceptFormat: 'json')] CreateProductRequest $data): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-
         $product = $this->productService->createProduct($data);
 
         return $this->json(
@@ -49,11 +50,12 @@ class ProductController extends AbstractController
         return $this->json($this->productResponseFactory->create($product));
     }
 
-    #[Route('/products/{id}', name: 'update_product', methods: ['PUT'])]
-    public function update(Product $product, Request $request): JsonResponse
+    #[Route('/products/{id}', name: 'update_product', methods: ['PUT'], format: 'json')]
+    public function update(
+        Product $product,
+        #[MapRequestPayload(acceptFormat: 'json')] UpdateProductRequest $data
+    ): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-
         $updatedProduct = $this->productService->updateProduct($product, $data);
 
         return $this->json($this->productResponseFactory->create($updatedProduct));

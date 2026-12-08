@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Dto\CreateProductRequest;
+use App\Dto\UpdateProductRequest;
 use App\Entity\Product;
 use App\Exception\InsufficientStockException;
 use App\Message\ProductImageUploaded;
@@ -31,13 +33,13 @@ class ProductService
         return $this->productRepository->find($id);
     }
 
-    public function createProduct(array $data): Product
+    public function createProduct(CreateProductRequest $data): Product
     {
         $product = new Product();
-        $product->setName($data['name']);
-        $product->setPrice($data['price']);
-        $product->setStock($data['stock']);
-        $product->setDescription($data['description']);
+        $product->setName($data->name);
+        $product->setPrice($data->price);
+        $product->setStock($data->stock);
+        $product->setDescription($data->description);
 
         $this->entityManager->persist($product);
 
@@ -46,22 +48,22 @@ class ProductService
         return $product;
     }
 
-    public function updateProduct(Product $product, array $data): Product
+    public function updateProduct(Product $product, UpdateProductRequest $data): Product
     {
-        if (isset($data['name'])) {
-            $product->setName($data['name']);
+        if ($data->name !== null) {
+            $product->setName($data->name);
         }
 
-        if (isset($data['price'])) {
-            $product->setPrice($data['price']);
+        if ($data->price !== null) {
+            $product->setPrice($data->price);
         }
 
-        if (isset($data['stock'])) {
-            $product->setStock($data['stock']);
+        if ($data->stock !== null) {
+            $product->setStock($data->stock);
         }
 
-        if (isset($data['description'])) {
-            $product->setDescription($data['description']);
+        if ($data->description !== null) {
+            $product->setDescription($data->description);
         }
 
         $this->entityManager->flush();

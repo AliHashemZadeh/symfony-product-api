@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Dto\CreateProductRequest;
 use App\Exception\InsufficientStockException;
 use App\Service\ProductService;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -15,12 +16,13 @@ class ProductServiceDecrementStockTest extends KernelTestCase
         /** @var ProductService $productService */
         $productService = self::getContainer()->get(ProductService::class);
 
-        $product = $productService->createProduct([
-            'name' => 'Test Product',
-            'price' => 100,
-            'stock' => 1,
-            'description' => 'Test Product Description'
-        ]);
+        $data = new CreateProductRequest();
+        $data->name = 'Test Product';
+        $data->price = 100;
+        $data->stock = 1;
+        $data->description = 'Test Product Description';
+
+        $product = $productService->createProduct($data);
 
         $productService->decrementStock($product->getId(), 1);
 

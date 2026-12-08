@@ -68,6 +68,7 @@ class OrderFlowTest extends WebTestCase
         $this->postOrder(json_encode(['productId' => $productId, 'quantity' => 2]));
 
         $this->assertResponseStatusCodeSame(409);
+        $this->assertStringContainsString('Insufficient stock', $this->errorMessage());
         // wrapInTransaction closed the EntityManager.
         static::getContainer()->get('doctrine')->resetManager();
         $this->assertNothingChanged($productId, 1);
@@ -81,6 +82,7 @@ class OrderFlowTest extends WebTestCase
         $this->postOrder(json_encode(['productId' => $productId, 'quantity' => 1]));
 
         $this->assertResponseStatusCodeSame(409);
+        $this->assertStringContainsString('has no valid price', $this->errorMessage());
         $this->assertNothingChanged($productId, 5);
     }
 
@@ -97,26 +99,31 @@ class OrderFlowTest extends WebTestCase
         $this->postOrder(json_encode(['productId' => $productId, 'quantity' => 1000]));
 
         $this->assertResponseStatusCodeSame(400);
+        $this->assertStringContainsString('Order total exceeds', $this->errorMessage());
         $this->assertNothingChanged($productId, 1000);
     }
 
     #[DataProvider('invalidBodies')]
-    public function testInvalidBodyReturns400(string $body): void
+    public function testInvalidBodyIsRejected(string $body, int $status = 422): void
     {
         $this->postOrder($body);
 
-        $this->assertResponseStatusCodeSame(400);
+        $this->assertResponseStatusCodeSame($status);
         $this->assertSame(0, $this->queued('async'));
     }
 
     public static function invalidBodies(): iterable
     {
-        yield 'invalid JSON' => ['{'];
-        yield 'empty body' => [''];
+        yield 'invalid JSON' => ['{', 400];
+        yield 'empty body' => ['', 400];
         yield 'array' => ['[1, 2]'];
         yield 'number' => ['5'];
         yield 'null' => ['null'];
         yield 'missing fields' => ['{}'];
+        yield 'missing productId' => ['{"quantity": 1}'];
+        yield 'missing quantity' => ['{"productId": 1}'];
+        yield 'negative productId' => ['{"productId": -1, "quantity": 1}'];
+        yield 'fractional quantity' => ['{"productId": 1, "quantity": 9.99}'];
         yield 'string productId' => ['{"productId": "5", "quantity": 1}'];
         yield 'float productId' => ['{"productId": 5.5, "quantity": 1}'];
         yield 'boolean productId' => ['{"productId": true, "quantity": 1}'];
@@ -135,6 +142,7 @@ class OrderFlowTest extends WebTestCase
         $this->postOrder('{"productId": 999999999, "quantity": 1}');
 
         $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString('Product not found.', $this->errorMessage());
     }
 
     private function createProduct(int $price, int $stock): int
@@ -155,6 +163,11 @@ class OrderFlowTest extends WebTestCase
     private function postOrder(string $body): void
     {
         $this->client->request('POST', '/orders', [], [], ['CONTENT_TYPE' => 'application/json'], $body);
+    }
+
+    private function errorMessage(): string
+    {
+        return json_decode($this->client->getResponse()->getContent(), true)['error'];
     }
 
     private function queued(string $transport): int
