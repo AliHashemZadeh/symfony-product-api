@@ -8,6 +8,15 @@ services:
       - .:/app
       - vendor_data:/app/vendor
 
+  worker:
+    environment:
+      APP_ENV: dev
+    volumes:
+      - .:/app
+      - vendor_data:/app/vendor
+    depends_on:
+      - app
+
   nginx:
     volumes:
       - .:/app

@@ -3,11 +3,30 @@ services:
     image: ghcr.io/alihashemzadeh/symfony-product-api:${IMAGE_TAG:-latest}
     container_name: php
     restart: unless-stopped
-    environment:
+    environment: &app_env
       APP_ENV: prod
       DATABASE_URL: "mysql://app:${DB_PASSWORD}@db:3306/app?serverVersion=8.0"
       AWS_S3_BUCKET: symfony-product-api-bucket
       AWS_REGION: eu-central-1
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    image: ghcr.io/alihashemzadeh/symfony-product-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    mem_limit: 256m
+    environment: *app_env
+    # Waits for deploy.sh to run migrations before consuming, so new code never meets the old schema.
+    command:
+      - sh
+      - -c
+      - |
+        until php bin/console doctrine:migrations:up-to-date; do sleep 5; done
+        exec php -d memory_limit=192M bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv
     depends_on:
       db:
         condition: service_healthy
