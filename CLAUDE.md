@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Commands
-- Start the dev stack first: `scripts/start-dev.sh`. All commands below run inside the `app` container.
+- Assume the dev stack is already running. If it isn't, ask me to start it. All commands below run inside the `app` container.
 - Run tests: `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T -e APP_ENV=test app bin/phpunit`. PHPUnit fails on deprecations, notices and warnings.
 - Test DB setup (CI does the same):
   - `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T app bin/console doctrine:database:create --env=test`

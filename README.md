@@ -29,6 +29,26 @@ PUT /products/{id}
 
 DELETE /products/{id}
 
+POST /orders
+
+## Request Bodies
+
+Send `Content-Type: application/json`. **`price` is an integer number of cents** (`999` means 9.99); fractional values are rejected.
+
+`POST /products` (all fields required; `PUT /products/{id}` takes any subset):
+
+```json
+{"name": "Mug", "price": 999, "stock": 5, "description": "A mug"}
+```
+
+`POST /orders` (`quantity` from 1 to 1000):
+
+```json
+{"productId": 1, "quantity": 2}
+```
+
+Invalid fields return 422, unparseable JSON 400, another content type 415.
+
 ## Run Tests
 
 php bin/phpunit

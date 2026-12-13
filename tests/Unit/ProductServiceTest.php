@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit;
 
+use App\Dto\CreateProductRequest;
 use App\Entity\Product;
 use App\Repository\ProductRepository;
 use App\Service\ProductService;
@@ -35,12 +36,11 @@ class ProductServiceTest extends TestCase
 
     public function testCreateProduct(): void
     {
-        $data = [
-            'name' => 'MacBook',
-            'price' => 2500000,
-            'stock' => 2,
-            'description' => 'test description'
-        ];
+        $data = new CreateProductRequest();
+        $data->name = 'MacBook';
+        $data->price = 2500000;
+        $data->stock = 2;
+        $data->description = 'test description';
 
         $this->entityManager
             ->expects(self::once())
