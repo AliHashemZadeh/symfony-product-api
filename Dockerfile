@@ -3,7 +3,7 @@ FROM composer:2 AS composer
 FROM php:8.4-fpm AS base
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libzip-dev libicu-dev \
-    && docker-php-ext-install pdo pdo_mysql zip intl opcache \
+    && docker-php-ext-install pdo pdo_mysql zip intl opcache pcntl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 WORKDIR /app
