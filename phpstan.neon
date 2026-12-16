@@ -1,0 +1,11 @@
+parameters:
+    level: 6
+    phpVersion: 80400 # CI runs PHP 8.5, the containers 8.4
+    paths:
+        - src
+        - tests
+    symfony:
+        containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
+    doctrine:
+        # Entities are nullable until populated; OrderServiceTest relies on a null price.
+        allowNullablePropertyForRequiredField: true
