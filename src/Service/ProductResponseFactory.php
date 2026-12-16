@@ -17,7 +17,7 @@ class ProductResponseFactory
 
     /**
      * @param Product $product
-     * @return array
+     * @return array{id: ?int, name: ?string, price: ?int, stock: ?int, description: ?string, imageUrl: ?string}
      */
     public function create(Product $product): array
     {

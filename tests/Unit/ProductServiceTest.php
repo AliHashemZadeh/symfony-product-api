@@ -8,12 +8,13 @@ use App\Repository\ProductRepository;
 use App\Service\ProductService;
 use App\Service\S3Service;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 class ProductServiceTest extends TestCase
 {
-    private EntityManagerInterface $entityManager;
+    private EntityManagerInterface&MockObject $entityManager;
     private ProductService $productService;
 
     protected function setUp(): void

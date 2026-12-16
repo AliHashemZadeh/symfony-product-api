@@ -33,8 +33,7 @@ class S3ServiceTest extends TestCase
 
         $service = new S3Service(
             $s3Client,
-            'test-bucket',
-            'eu-central-1'
+            'test-bucket'
         );
 
         try {
@@ -75,8 +74,7 @@ class S3ServiceTest extends TestCase
 
         $service = new S3Service(
             $s3Client,
-            'test-bucket',
-            'eu-central-1'
+            'test-bucket'
         );
 
         $this->expectException(RuntimeException::class);
@@ -103,7 +101,7 @@ class S3ServiceTest extends TestCase
             'handler' => $handler,
         ]);
 
-        $service = new S3Service($s3Client, 'test-bucket', 'eu-central-1');
+        $service = new S3Service($s3Client, 'test-bucket');
 
         $url = $service->getUrl('products/test.jpg');
 
@@ -129,7 +127,7 @@ class S3ServiceTest extends TestCase
             'handler' => $handler,
         ]);
 
-        $service = new S3Service($s3Client, 'test-bucket', 'eu-central-1');
+        $service = new S3Service($s3Client, 'test-bucket');
 
         $this->expectNotToPerformAssertions();
 
@@ -153,7 +151,7 @@ class S3ServiceTest extends TestCase
             'handler' => $handler,
         ]);
 
-        $service = new S3Service($s3Client, 'test-bucket', 'eu-central-1');
+        $service = new S3Service($s3Client, 'test-bucket');
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Failed to delete file from S3.');

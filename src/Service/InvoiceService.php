@@ -16,6 +16,9 @@ class InvoiceService
     {
     }
 
+    /**
+     * @return Invoice[]
+     */
     public function getAllInvoices(): array
     {
         return $this->invoiceRepository->findAll();
@@ -26,6 +29,9 @@ class InvoiceService
         return $this->invoiceRepository->find($id);
     }
 
+    /**
+     * @param array{orderId: int, totalAmount: string, taxAmount: string} $data
+     */
     public function createInvoice(array $data): Invoice
     {
         $invoice = new Invoice();
