@@ -94,6 +94,9 @@ class ProductControllerTest extends WebTestCase
         $this->assertSame($before, static::getContainer()->get(ProductRepository::class)->count([]));
     }
 
+    /**
+     * @return iterable<string, array{string, int}>
+     */
     public static function invalidCreateBodies(): iterable
     {
         $valid = ['name' => '"MacBook"', 'price' => '999', 'stock' => '2', 'description' => '"d"'];
@@ -155,6 +158,9 @@ class ProductControllerTest extends WebTestCase
         $this->assertSame(1, $product->getStock());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function invalidUpdateBodies(): iterable
     {
         foreach (['9.99', '10.0', '"999"', '-1'] as $price) {

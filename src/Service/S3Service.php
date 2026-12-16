@@ -10,8 +10,7 @@ class S3Service
 {
     public function __construct(
         private readonly S3ClientInterface $client,
-        private readonly string $bucket,
-        private readonly string $region
+        private readonly string $bucket
     ) {
     }
 

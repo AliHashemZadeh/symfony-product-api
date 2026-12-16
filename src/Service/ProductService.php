@@ -23,6 +23,9 @@ class ProductService
     {
     }
 
+    /**
+     * @return Product[]
+     */
     public function getAllProducts(): array
     {
         return $this->productRepository->findAll();

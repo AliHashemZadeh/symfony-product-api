@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Invoice;
 use App\Entity\Product;
 use App\Message\GenerateInvoice;
 use App\Repository\InvoiceRepository;
@@ -86,6 +87,9 @@ class OrderFlowTest extends WebTestCase
         $this->assertNothingChanged($productId, 5);
     }
 
+    /**
+     * @return iterable<string, array{int}>
+     */
     public static function invalidPrices(): iterable
     {
         yield 'zero' => [0];
@@ -112,6 +116,9 @@ class OrderFlowTest extends WebTestCase
         $this->assertSame(0, $this->queued('async'));
     }
 
+    /**
+     * @return iterable<string, array{0: string, 1?: int}>
+     */
     public static function invalidBodies(): iterable
     {
         yield 'invalid JSON' => ['{', 400];
@@ -175,6 +182,9 @@ class OrderFlowTest extends WebTestCase
         return static::getContainer()->get('messenger.transport.'.$transport)->getMessageCount();
     }
 
+    /**
+     * @return Invoice[]
+     */
     private function invoicesFor(int $orderId): array
     {
         return static::getContainer()->get(InvoiceRepository::class)->findBy(['orderId' => $orderId]);
