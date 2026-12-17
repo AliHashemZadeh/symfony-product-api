@@ -1,80 +1,179 @@
 # Symfony Product API
 
-A REST API built with Symfony.
+A JSON API for products and orders. Stock is decremented atomically, invoices are generated asynchronously by a Messenger worker, product images go to S3, and every merge to `main` is built, pushed to GHCR and deployed to a single EC2 instance.
 
-## Features
+**Stack:** Symfony 8.2, PHP 8.5, MySQL 8.0, Doctrine ORM and Migrations, Symfony Messenger (Doctrine transport), AWS S3, nginx, Docker Compose, GitHub Actions, GHCR, EC2.
 
-- CRUD operations
-- Doctrine ORM
-- Service Layer
-- Functional Tests
-- Unit Tests
+```mermaid
+flowchart LR
+    client([Client]) --> nginx[nginx :80]
+    nginx --> app[php-fpm<br/>Symfony app]
+    app --> db[(MySQL)]
+    app --> s3[(S3)]
+    app -. queued messages .-> db
+    worker[Messenger worker<br/>messenger:consume async] --> db
+    worker --> s3
+```
 
-## Tech Stack
+- Order, stock change and the `GenerateInvoice` message are written to MySQL in one transaction.
+- The worker reads the queue from MySQL, writes invoices and deletes replaced images from S3.
 
-- PHP 8.x
-- Symfony
-- Doctrine
-- PHPUnit
+## Run locally
 
-## Endpoints
+Requires Docker Compose. Real secrets live in the gitignored `.env.docker`; there is no example file. It must define at least `DB_PASSWORD` and `DB_ROOT_PASSWORD`. Always pass `--env-file .env.docker`, or the DB passwords come up blank.
 
-GET /products
+```bash
+scripts/start-dev.sh
+# = docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker up -d --build
+```
 
-POST /products
+The API is served by nginx at <http://localhost/> (port 80). Check it with `curl http://localhost/health`.
 
-GET /products/{id}
+**Compose 2.19.0 (old Docker Desktop on macOS 13).** The dev stack can't be built through Compose there: `compose.dev.yaml`'s `build:` fails with "please specify build context". Build the dev image manually, then start without building:
 
-PUT /products/{id}
+```bash
+docker build --target dev -t ghcr.io/alihashemzadeh/symfony-product-api:latest .
+docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker up -d --no-build
+```
 
-DELETE /products/{id}
+Newer Compose versions may not need this (not tested). This is a local tag only. Never push it, because prod pulls SHA-tagged images from CI.
 
-POST /products/{id}/image
+All commands below run in the `app` container. Let `DC` stand for `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker`.
 
-POST /orders
+```bash
+# Migrations
+$DC exec -T app bin/console doctrine:migrations:migrate --no-interaction
+ 
+# Messenger worker (the dev stack also runs one as the `worker` service)
+$DC exec -T app bin/console messenger:consume async
+ 
+# Tests (real MySQL database `app_test`, each test in a rolled-back transaction)
+$DC exec -T -e APP_ENV=test app bin/phpunit
+ 
+# Static analysis (PHPStan level 6)
+$DC exec -T app sh -c 'bin/console cache:warmup --env=test && vendor/bin/phpstan analyse --memory-limit=512M'
+```
 
-## Request Bodies
+The test database must exist and be migrated first. `docker/mysql/init.sql` creates `app_test` when the MySQL volume is first initialised. Migrate it with `$DC exec -T app bin/console doctrine:migrations:migrate --no-interaction --env=test` (CI also runs `doctrine:database:create --env=test`).
 
-Send `Content-Type: application/json`. **`price` is an integer number of cents** (`999` means 9.99); fractional values are rejected.
+## API
 
-`POST /products` (all fields required; `PUT /products/{id}` takes any subset):
+Send `Content-Type: application/json`. **`price` is an integer number of cents** (`999` means 9.99). Fractional values are rejected, not truncated.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/health` | Returns `OK`. Used by the deploy health check. |
+| GET | `/products` | All products (no pagination). |
+| POST | `/products` | Create. All fields required. |
+| GET | `/products/{id}` | |
+| PUT | `/products/{id}` | Partial update: any subset of fields; omitted or null fields are unchanged. |
+| DELETE | `/products/{id}` | |
+| POST | `/products/{id}/image` | `multipart/form-data`, file in the `image` field. |
+| POST | `/orders` | One product per order. |
+
+`GET /search` and `GET /lucky/number` are leftover demo routes.
+
+**Create a product** (`POST /products`):
 
 ```json
 {"name": "Mug", "price": 999, "stock": 5, "description": "A mug"}
 ```
 
-`POST /orders` (`quantity` from 1 to 1000):
+Response `201`. `imageUrl` is a presigned S3 URL valid for one hour, or `null`:
+
+```json
+{"id": 1, "name": "Mug", "price": 999, "stock": 5, "description": "A mug", "imageUrl": null}
+```
+
+**Place an order** (`POST /orders`, `quantity` from 1 to 1000):
 
 ```json
 {"productId": 1, "quantity": 2}
 ```
 
-Invalid fields return 422, unparseable JSON 400, another content type 415.
+Response `201`. Amounts are `DECIMAL(10,2)` strings. They include 21% VAT, computed in integer cents and rounded half up:
 
-### Product image
-
-`POST /products/{id}/image` takes `multipart/form-data` with the file in the `image` field:
-
-```bash
-curl -X POST http://localhost:8000/products/1/image -F image=@photo.jpg
+```json
+{"id": 1, "productId": 1, "quantity": 2, "totalAmount": "24.18", "taxAmount": "4.20"}
 ```
 
-- Accepted types: JPEG, PNG and WebP. The type is detected from the file content, not from its name or the client's `Content-Type`.
-- Maximum size: **2 MiB**.
-- 200 `{"message": "Image uploaded."}` on success. 404 for an unknown product. 422 (`application/problem+json`) for a missing field, a file that is not an image, an unsupported type or a file over the limit.
-- The stored name is generated by the server (`products/{id}/<random>.<jpg|png|webp>`). Replacing an image queues deletion of the old one, which the messenger worker performs.
-
-## Run Tests
-
-php bin/phpunit
-
-## Run with Docker
+**Upload an image:**
 
 ```bash
-docker compose up --build -d
-docker compose exec app php bin/console doctrine:migrations:migrate
+curl -X POST http://localhost/products/1/image -F image=@photo.jpg
 ```
 
-API:
+- Accepted types: JPEG, PNG and WebP. The type is detected from the file content, not from the file name or the client's `Content-Type`.
+- Maximum size: **2 MB (2,000,000 bytes)**. nginx allows request bodies up to 3 MB so that multipart overhead does not trigger its own 413.
+- The stored key is generated by the server (`products/{id}/<random>.<jpg|png|webp>`). Replacing an image queues deletion of the old one, which the worker performs.
+- Success: `200 {"message": "Image uploaded."}`.
 
-http://localhost:8000
+**Errors**
+
+| Status | When |
+| --- | --- |
+| 422 | A field fails validation, including a missing, non-image, wrong-type or oversize upload (`application/problem+json`). |
+| 400 | Unparseable JSON, or an order total above the `DECIMAL(10,2)` limit. |
+| 415 | `POST`/`PUT` body sent with a content type other than JSON. |
+| 404 | Unknown product, including `productId` in `POST /orders`. |
+| 409 | Order for a product with insufficient stock or a non-positive price. |
+
+## Deployment
+
+```
+pull request / push to main
+  -> CI: PHPStan, migrate the test DB, PHPUnit
+  -> (push to main only) build the `prod` image, push to GHCR as :<sha> and :latest
+  -> SSH to EC2, sending SHA=<sha>
+  -> scripts/deploy.sh
+       git pull, log in to GHCR, docker pull :<sha>
+       docker compose up -d, restart nginx
+       doctrine:migrations:migrate, cache:clear
+       poll /health (15 tries, 2 s apart); exit 1 if it never answers
+```
+
+- CI (PHPStan, tests) gates the deploy job: `deploy` has `needs: test` and runs only for pushes to `main`.
+- The workflow's SSH step only sends `SHA=<sha>`. `deploy.sh` reads it from `SSH_ORIGINAL_COMMAND`, so the key is meant to be a forced-command key. That `authorized_keys` setup lives on the server and is not in this repo.
+- The `worker` service loops on `doctrine:migrations:up-to-date` before it starts consuming. `deploy.sh` runs migrations after the containers come up, so without the wait a new worker could process messages against the old schema.
+- nginx is restarted on every deploy because `git pull` replaces `default.conf`, and the config also re-resolves `php` at request time (`resolver 127.0.0.11`). Without both, nginx kept a stale php container IP and returned 502 after a deploy.
+
+## Key decisions and trade-offs
+
+- **Idempotency by DB constraint.** `invoice.order_id` is `UNIQUE`. `GenerateInvoiceHandler` catches `UniqueConstraintViolationException` and logs it, rather than checking first and then inserting. Messenger delivery is at-least-once, so the handler must tolerate duplicates.
+- **Atomic stock decrement.** `ProductService::decrementStock()` is one statement: `UPDATE product SET stock = stock - :q WHERE id = :id AND stock >= :q`. It throws `InsufficientStockException` when no row is affected, so concurrent orders can't oversell. It bypasses the ORM, so an already-loaded `Product` has a stale `stock`.
+- **One transaction for order, stock and message.** `OrderService::placeOrder()` runs the stock update, the order insert and the `GenerateInvoice` dispatch in `wrapInTransaction()`. The Doctrine transport shares the DB connection, so all three commit or roll back together. Delivery is at-least-once, so the invoice handler is idempotent. With a different transport this guarantee is gone.
+- **Presigned URLs.** Images are stored by key. API responses carry a presigned S3 GET URL valid for an hour, so the bucket needs no public access. S3 is only reached through `S3Service`.
+- **Integer cents for money.** `Product.price` is an integer number of cents and totals are computed in integers. Order and invoice amounts are stored as `DECIMAL(10,2)` strings. No floats. The request DTOs use public properties instead of constructor arguments, because on a type error the serializer still calls a constructor with the raw value, and `9.99` would be truncated to `9`.
+
+## How I use AI tools
+
+I use Claude Code on this repo, always on a branch, in plan mode first, with manual approval of commands. Merging to `main` deploys, so `main` is protected by a GitHub ruleset; the settings below are only a guardrail.
+
+**Guardrails**
+
+- `CLAUDE.md`: test command, architecture rules, money rule, secrets rules, git/deploy rules.
+- `.claude/settings.json` denies reading `.env.docker` / `.env.local` and running `git push`. These rules don't stop every path (e.g. `git -C . push`), which is why the ruleset on `main` exists.
+- Tests and PHPStan (level 6, part of the CI job that gates deploy) are the safety net. I review every diff and stage files by an explicit list.
+
+**Who caught what**
+
+- Claude Code: missing `pcntl` for graceful worker shutdown; the worker waiting for migrations; the `uploadImage` TypeError; a stale test cache after the Symfony upgrade.
+- My review, cross-checked in a separate Claude chat: a float price silently truncated to cents (verified with `php -r`); a plan that dropped the `try/catch` and left `PUT` out of scope; a hook draft that would have run `git push origin main`; directory-wide `git add`; a global in-memory Messenger transport that would have stopped testing the order/queue transaction; the `doctrine-migrations` Flex recipe, which I wanted to apply and which would have made `migrate` re-run every migration on prod.
+- The CD pipeline: a 502 after the worker was added (nginx cached php's old IP); fixed with a request-time resolver and an nginx restart in `deploy.sh`.
+
+## Known limitations
+
+- The whole API is unauthenticated and has no rate limiting.
+- Orders have one product each (no line items, no price snapshot, no idempotency key on `POST /orders`).
+- Deleting a product that has orders is not handled: the foreign key has no cascade, so it most likely returns 500 instead of 409 (not tested).
+- The order and its queued invoice message commit together only while the Messenger transport is Doctrine.
+- Nothing alerts on failed Messenger messages; check `messenger:failed:show` manually.
+- The MySQL 8.0 database is past its end of life; the upgrade is not yet scheduled.
+- Uploaded images are stored without a Content-Type.
+- Deleting a product does not delete its S3 image.
+- `GET /products` has no pagination.
+- No email is sent. The mailer DSN is `null://null`.
+- `deploy.sh` has no rollback: if the health check fails, the new containers keep running.
+- Migrations run after the new containers start, so new code can briefly meet the old schema (only the worker waits).
+- Single EC2 instance; SSH is open to the world because deploys come from GitHub-hosted runners.
+ 
