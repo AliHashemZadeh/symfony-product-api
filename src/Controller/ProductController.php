@@ -8,11 +8,13 @@ use App\Entity\Product;
 use App\Service\ProductResponseFactory;
 use App\Service\ProductService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Validator\Constraints as Assert;
 
 class ProductController extends AbstractController
 {
@@ -71,12 +73,16 @@ class ProductController extends AbstractController
         ]);
     }
 
-    #[Route('/products/{id}/image', methods: ['POST'])]
-    public function uploadImage(Product $product, Request $request): JsonResponse
+    #[Route('/products/{id}/image', name: 'upload_product_image', methods: ['POST'], format: 'json')]
+    public function uploadImage(
+        Product $product,
+        #[MapUploadedFile(
+            new Assert\Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp']),
+            name: 'image',
+        )] UploadedFile $image,
+    ): JsonResponse
     {
-        $file = $request->files->get('image');
-
-        $this->productService->uploadImage($product, $file);
+        $this->productService->uploadImage($product, $image);
 
         return $this->json([
             'message' => 'Image uploaded.'

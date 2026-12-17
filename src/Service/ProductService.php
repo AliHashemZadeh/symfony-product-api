@@ -14,6 +14,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 class ProductService
 {
+    private const IMAGE_EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
     public function __construct(
         private readonly ProductRepository $productRepository,
         private readonly EntityManagerInterface $entityManager,
@@ -84,11 +90,12 @@ class ProductService
     {
         $oldImageKey = $product->getImageKey();
 
-        $key = sprintf(
-            'products/%s/%s',
-            $product->getId(),
-            uniqid() . '.' . $file->guessExtension()
-        );
+        // Name and extension come from the server: a random name and the sniffed
+        // content type, never the client-supplied file name or MIME type.
+        $extension = self::IMAGE_EXTENSIONS[$file->getMimeType()]
+            ?? throw new \LogicException('Unsupported image type.');
+
+        $key = sprintf('products/%s/%s.%s', $product->getId(), bin2hex(random_bytes(16)), $extension);
 
         $this->s3Service->upload(
             $file->getPathname(),
