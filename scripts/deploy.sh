@@ -40,3 +40,9 @@ for attempt in $(seq 1 15); do
 done
 
 echo "Deployment completed successfully."
+
+# Cleanup only runs after a healthy deploy (a failed health check exits above).
+# "|| true" keeps set -e from turning a cleanup failure into a failed deploy.
+echo "Pruning unused images..."
+docker image prune -a -f || true
+df -h / || true
