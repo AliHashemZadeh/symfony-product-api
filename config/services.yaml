@@ -9,6 +9,7 @@
 parameters:
     aws.s3.bucket: '%env(AWS_S3_BUCKET)%'
     aws.region: '%env(AWS_REGION)%'
+    env(ENRICHMENT_DAILY_CALL_CAP): '200'
 
 services:
     # default configuration for services in *this* file
@@ -32,6 +33,10 @@ services:
     App\Service\S3Service:
         arguments:
             $bucket: '%aws.s3.bucket%'
+
+    App\Service\DailyCallCap:
+        arguments:
+            $cap: '%env(int:ENRICHMENT_DAILY_CALL_CAP)%'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

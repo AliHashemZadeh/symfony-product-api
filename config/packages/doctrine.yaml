@@ -2,6 +2,10 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
+        # llm_usage_daily is managed by migrations only (DBAL, no entity): keep it out of schema diffs.
+        # messenger_messages is already excluded by the Messenger bridge, don't duplicate it.
+        schema_filter: '~^(?!llm_usage_daily$)~'
+
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
         #server_version: '16'
