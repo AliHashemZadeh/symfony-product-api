@@ -1,0 +1,9 @@
+# Test env only: CI must never call the real Anthropic API.
+# FakeEnricher lives in tests/, which the `App\` resource in services.yaml does not scan.
+services:
+    App\Tests\Support\FakeEnricher:
+        public: true
+
+    App\Enrichment\ProductEnricherInterface:
+        alias: App\Tests\Support\FakeEnricher
+        public: true
