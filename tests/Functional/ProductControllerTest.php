@@ -40,6 +40,8 @@ class ProductControllerTest extends WebTestCase
         $this->assertArrayHasKey('stock', $data[0]);
         $this->assertArrayHasKey('description', $data[0]);
         $this->assertArrayHasKey('imageUrl', $data[0]);
+        $this->assertArrayHasKey('ai', $data[0]);
+        $this->assertNull($data[0]['ai']);
     }
 
     public function testStoreProduct(): void
@@ -71,6 +73,7 @@ class ProductControllerTest extends WebTestCase
         $this->assertSame(2, $data['stock']);
         $this->assertSame('test description', $data['description']);
         $this->assertNull($data['imageUrl']);
+        $this->assertNull($data['ai']);
     }
 
     public function testShowProductReturns404(): void
@@ -183,6 +186,98 @@ class ProductControllerTest extends WebTestCase
         $this->assertSame(100, $data['price']);
         $this->assertSame('Fixture Product', $data['name']);
         $this->assertSame('Fixture description', $data['description']);
+    }
+
+    public function testUpdateCannotWriteAiFields(): void
+    {
+        $client = static::createClient();
+        $id = $this->persistProduct();
+
+        $this->sendJson($client, 'PUT', '/products/'.$id, json_encode([
+            'price' => 200,
+            'ai_description' => 'injected description that is long enough',
+            'aiDescription' => 'injected description that is long enough',
+            'ai_category' => 'other',
+            'ai_tags' => ['x'],
+            'enriched_at' => '2026-01-01 00:00:00',
+            'ai' => ['description' => 'injected'],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(
+            [null, null, null, null],
+            array_values($this->fetchAiColumns($id)),
+        );
+        $this->assertNull(json_decode($client->getResponse()->getContent(), true)['ai']);
+    }
+
+    /**
+     * Lost update: the AI columns are written by DBAL while the ORM holds a stale
+     * Product (still ai = null). A later PUT must not write those columns back.
+     */
+    public function testUpdateDoesNotOverwriteAiFieldsWrittenViaDbal(): void
+    {
+        $client = static::createClient();
+        $id = $this->persistProduct();
+        $this->setAiColumns($id);
+
+        $this->sendJson($client, 'PUT', '/products/'.$id, '{"price": 250}');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($this->expectedAiColumns(), $this->fetchAiColumns($id));
+        $this->assertSame(250, static::getContainer()->get('doctrine.dbal.default_connection')
+            ->fetchOne('SELECT price FROM product WHERE id = ?', [$id]));
+    }
+
+    public function testShowReturnsAiBlockWhenEnriched(): void
+    {
+        $client = static::createClient();
+        $id = $this->persistProduct();
+        $this->setAiColumns($id);
+        static::getContainer()->get('doctrine.orm.entity_manager')->clear();
+
+        $client->request('GET', '/products/'.$id);
+
+        $this->assertResponseIsSuccessful();
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertSame([
+            'description' => 'A compact burr grinder for espresso.',
+            'category' => 'home_kitchen',
+            'tags' => ['coffee', 'grinder'],
+            'enrichedAt' => '2026-12-20T10:30:00+00:00',
+        ], $data['ai']);
+    }
+
+    private function setAiColumns(int $id): void
+    {
+        static::getContainer()->get('doctrine.dbal.default_connection')->executeStatement(
+            'UPDATE product SET ai_description = ?, ai_category = ?, ai_tags = ?, enriched_at = ? WHERE id = ?',
+            ['A compact burr grinder for espresso.', 'home_kitchen', '["coffee","grinder"]', '2026-12-20 10:30:00', $id],
+        );
+    }
+
+    /**
+     * @return array{ai_description: mixed, ai_category: mixed, ai_tags: mixed, enriched_at: mixed}
+     */
+    private function expectedAiColumns(): array
+    {
+        return [
+            'ai_description' => 'A compact burr grinder for espresso.',
+            'ai_category' => 'home_kitchen',
+            'ai_tags' => '["coffee", "grinder"]',
+            'enriched_at' => '2026-12-20 10:30:00',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchAiColumns(int $id): array
+    {
+        return static::getContainer()->get('doctrine.dbal.default_connection')->fetchAssociative(
+            'SELECT ai_description, ai_category, ai_tags, enriched_at FROM product WHERE id = ?',
+            [$id],
+        );
     }
 
     private function sendJson(KernelBrowser $client, string $method, string $uri, string $body): void

@@ -47,4 +47,17 @@ class ProductResponseFactoryTest extends TestCase
 
         self::assertNull($result['imageUrl']);
     }
+
+    public function testCreateReturnsNullAiBlockWhenNotEnriched(): void
+    {
+        $product = (new Product())
+            ->setName('MacBook')
+            ->setPrice(100)
+            ->setDescription('test description');
+
+        $result = (new ProductResponseFactory($this->createStub(S3Service::class)))->create($product);
+
+        self::assertArrayHasKey('ai', $result);
+        self::assertNull($result['ai']);
+    }
 }
