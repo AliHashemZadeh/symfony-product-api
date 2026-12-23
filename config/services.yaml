@@ -10,6 +10,10 @@ parameters:
     aws.s3.bucket: '%env(AWS_S3_BUCKET)%'
     aws.region: '%env(AWS_REGION)%'
     env(ENRICHMENT_DAILY_CALL_CAP): '200'
+    env(ENRICHMENT_MODEL): 'claude-haiku-5-5'
+    # Empty by default so a container without the key still boots; AnthropicEnricher
+    # then fails with "not configured" without making a request.
+    env(ANTHROPIC_API_KEY): ''
 
 services:
     # default configuration for services in *this* file
@@ -37,6 +41,22 @@ services:
     App\Service\DailyCallCap:
         arguments:
             $cap: '%env(int:ENRICHMENT_DAILY_CALL_CAP)%'
+
+    # Built outside FrameworkBundle on purpose: framework.http_client options such as
+    # retry_failed cannot reach it (Messenger owns retries), and the profiler does not
+    # record its x-api-key header. AnthropicEnricher sets the timeouts.
+    app.anthropic.http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+
+    App\Enrichment\AnthropicEnricher:
+        arguments:
+            $httpClient: '@app.anthropic.http_client'
+            $apiKey: '%env(ANTHROPIC_API_KEY)%'
+            $model: '%env(ENRICHMENT_MODEL)%'
+
+    # services_test.yaml overrides this with FakeEnricher.
+    App\Enrichment\ProductEnricherInterface: '@App\Enrichment\AnthropicEnricher'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
