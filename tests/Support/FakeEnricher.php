@@ -14,10 +14,15 @@ final class FakeEnricher implements ProductEnricherInterface
     private ?EnrichmentResult $result = null;
     private ?\Throwable $exception = null;
     private int $calls = 0;
+    private ?\Closure $onEnrich = null;
 
     public function enrich(EnrichmentInput $input): EnrichmentResult
     {
         ++$this->calls;
+
+        if (null !== $this->onEnrich) {
+            ($this->onEnrich)($input);
+        }
 
         if (null !== $this->exception) {
             throw $this->exception;
@@ -37,6 +42,16 @@ final class FakeEnricher implements ProductEnricherInterface
     public function willThrow(\Throwable $exception): self
     {
         $this->exception = $exception;
+
+        return $this;
+    }
+
+    /**
+     * Runs during every call, so a test can look around (or change the row) mid-call.
+     */
+    public function onEnrich(\Closure $callback): self
+    {
+        $this->onEnrich = $callback;
 
         return $this;
     }
