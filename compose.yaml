@@ -17,16 +17,19 @@ services:
     restart: unless-stopped
     init: true
     stop_signal: SIGTERM
-    stop_grace_period: 30s
+    stop_grace_period: 45s
     mem_limit: 256m
-    environment: *app_env
+    environment:
+      <<: *app_env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      ENRICHMENT_DAILY_CALL_CAP: ${ENRICHMENT_DAILY_CALL_CAP:-200}
     # Waits for deploy.sh to run migrations before consuming, so new code never meets the old schema.
     command:
       - sh
       - -c
       - |
         until php bin/console doctrine:migrations:up-to-date; do sleep 5; done
-        exec php -d memory_limit=192M bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv
+        exec php -d memory_limit=192M bin/console messenger:consume async enrichment --time-limit=3600 --memory-limit=128M -vv
     depends_on:
       db:
         condition: service_healthy

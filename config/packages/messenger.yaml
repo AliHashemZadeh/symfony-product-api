@@ -9,6 +9,13 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
+            enrichment:
+                dsn: 'doctrine://default?queue_name=enrichment&auto_setup=0'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 10000
+                    multiplier: 3
+                    max_delay: 300000
             failed: 'doctrine://default?queue_name=failed'
             # sync: 'sync://'
 
@@ -26,3 +33,4 @@ framework:
             # 'App\Message\YourMessage': async
             App\Message\ProductImageUploaded: async
             App\Message\GenerateInvoice: async
+            App\Message\EnrichProduct: enrichment

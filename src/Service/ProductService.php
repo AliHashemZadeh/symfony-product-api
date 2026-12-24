@@ -6,9 +6,11 @@ use App\Dto\CreateProductRequest;
 use App\Dto\UpdateProductRequest;
 use App\Entity\Product;
 use App\Exception\InsufficientStockException;
+use App\Message\EnrichProduct;
 use App\Message\ProductImageUploaded;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -24,7 +26,8 @@ class ProductService
         private readonly ProductRepository $productRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly S3Service $s3Service,
-        private readonly MessageBusInterface $bus
+        private readonly MessageBusInterface $bus,
+        private readonly LoggerInterface $logger
     )
     {
     }
@@ -53,6 +56,13 @@ class ProductService
         $this->entityManager->persist($product);
 
         $this->entityManager->flush();
+
+        // The product is saved at this point: a queue failure must not fail the request.
+        try {
+            $this->bus->dispatch(new EnrichProduct($product->getId()));
+        } catch (\Throwable $e) {
+            $this->logger->error('enrichment.dispatch_failed', ['product_id' => $product->getId(), 'exception' => $e]);
+        }
 
         return $product;
     }
