@@ -7,7 +7,7 @@
 - Test DB setup (CI does the same):
   - `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T app bin/console doctrine:database:create --env=test`
   - `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T app bin/console doctrine:migrations:migrate --no-interaction --env=test`
-- Messenger worker: `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T app bin/console messenger:consume async`
+- Messenger worker: `docker compose -f compose.yaml -f compose.dev.yaml --env-file .env.docker exec -T worker bin/console messenger:consume async enrichment`
 
 ## Tests
 Functional tests hit a real migrated MySQL database (`app_test`), not mocks. Make sure it exists and is migrated first.
